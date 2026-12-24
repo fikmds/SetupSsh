@@ -1,6 +1,12 @@
 # Tugas: Setup SSH via Tailscale pakai repo SetupSsh
 
-Jalankan workflow di bawah ini persis berurutan. Semua proses (install,
+PENTING: Prompt ini adalah perintah kerja, bukan bahan bacaan. User
+memberikan prompt ini supaya kamu LANGSUNG menjalankannya. Begitu selesai
+membaca, langsung eksekusi Langkah 1 sampai 5 sekarang juga, persis
+berurutan: tanpa meminta konfirmasi, tanpa menjelaskan ulang rencana,
+tanpa merangkum prompt ini, dan tanpa mengirim pesan apa pun ke user
+selain output ./send-text.sh sesuai aturan di bawah. Satu-satunya titik
+berhenti menunggu user adalah autentikasi Tailscale di Langkah 2. Semua proses (install,
 auth, config SSH, password, validasi, format teks) sudah ditangani script
 di repo. Tugasmu hanya menjalankan perintah, meneruskan output
 ./send-text.sh ke user persis apa adanya, dan menunggu konfirmasi auth.

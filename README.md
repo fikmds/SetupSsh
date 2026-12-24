@@ -62,14 +62,14 @@ GitHub pakai curl. Jalankan lagi perintah yang sama untuk update.
 ## Prompt via curl (buat agent)
 
 Nggak perlu salin prompt panjang. Kasih teks pendek ini saja ke agent yang
-memegang terminal VPS, agent akan curl prompt-nya sendiri lalu mengikuti
-workflow-nya (install curl → Tailscale/auth button Done → setup SSH →
-validasi → hasil akhir format terkunci):
+memegang terminal VPS. Agent akan curl prompt-nya sendiri dan langsung
+menjalankan workflow-nya (install curl → Tailscale/auth button Done →
+setup SSH → validasi → hasil akhir format terkunci) tanpa minta
+konfirmasi dan tanpa menjelaskan ulang rencana:
 
 ```text
-Baca prompt dari URL ini pakai curl, lalu ikuti persis workflow-nya sampai selesai:
+Baca prompt ini
 curl -fsSL https://raw.githubusercontent.com/fikmds/SetupSsh/main/prompt.txt
-Jangan ubah format teks apa pun; pesan ke saya hanya output ./send-text.sh persis apa adanya.
 ```
 
 Isi [`prompt.txt`](prompt.txt) adalah versi teks polos dan selalu terbaru

@@ -1,12 +1,12 @@
 # Prompt SetupSsh (salin ke agent yang memegang terminal VPS)
 
-Versi paling praktis: kasih agent teks pendek ini saja, agent akan curl
-prompt versi terbaru sendiri lalu mengikuti workflow-nya:
+Versi paling praktis: kasih agent teks pendek ini saja. Agent akan curl
+prompt versi terbaru sendiri dan langsung menjalankan workflow-nya tanpa
+minta konfirmasi dan tanpa menjelaskan ulang rencana:
 
 ```text
-Baca prompt dari URL ini pakai curl, lalu ikuti persis workflow-nya sampai selesai:
+Baca prompt ini
 curl -fsSL https://raw.githubusercontent.com/fikmds/SetupSsh/main/prompt.txt
-Jangan ubah format teks apa pun; pesan ke saya hanya output ./send-text.sh persis apa adanya.
 ```
 
 Isi `prompt.txt` sama dengan prompt lengkap di bawah ini (versi teks polos,
