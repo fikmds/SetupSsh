@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Syntax check
+        run: |
+          for f in *.sh; do
+            bash -n "$f"
+            echo "syntax OK: $f"
+          done
+
+      - name: ShellCheck
+        run: shellcheck *.sh
+
+      - name: Format teks auth harus tepat 2 baris
+        run: |
+          chmod +x *.sh
+          ./send-text.sh auth "https://login.tailscale.com/a/abc123XYZ" > /tmp/auth.txt
+          test "$(wc -l < /tmp/auth.txt)" -eq 2
+          head -n 1 /tmp/auth.txt | grep -qx 'https://login.tailscale.com/a/abc123XYZ'
+          tail -n 1 /tmp/auth.txt | grep -q 'menekan buttons done pada chat'
+          echo "auth format OK"
+
+      - name: Format teks hasil harus tepat 18 baris
+        run: |
+          rm -rf /tmp/setupssh-test && mkdir -p /tmp/setupssh-test/state
+          cp send-text.sh /tmp/setupssh-test/
+          cat > /tmp/setupssh-test/validasi.sh <<'EOF'
+          #!/usr/bin/env bash
+          mkdir -p "$SETUPSSH_STATE_DIR"
+          cat > "$SETUPSSH_STATE_DIR/server.env" <<'ENV'
+          IP_VPS=203.0.113.10
+          IP_TAILSCALE=100.102.178.104
+          USERNAME=root
+          PASSWORD=ByFik-AbC123xYz789
+          RAM=7.5Gi
+          CPU='2 core (Test CPU)'
+          DISK='45G total, 44G tersedia'
+          KERNEL=6.8.0-138-generic
+          OS='Ubuntu 24.04 LTS'
+          TYPE=lxc
+          ENV
+          echo STATUS=valid
+          EOF
+          chmod +x /tmp/setupssh-test/*.sh
+          SETUPSSH_STATE_DIR=/tmp/setupssh-test/state \
+            /tmp/setupssh-test/send-text.sh result > /tmp/result.txt
+          cat /tmp/result.txt
+          test "$(wc -l < /tmp/result.txt)" -eq 18
+          head -n 1 /tmp/result.txt | grep -qx 'Kredensial ssh sukses di buat nih🥳🎉'
+          grep -qx 'ip address tailscale: 100.102.178.104' /tmp/result.txt
+          grep -qx 'ssh command dengan root: ssh root@100.102.178.104' /tmp/result.txt
+          grep -qx 'type: lxc' /tmp/result.txt
+          tail -n 1 /tmp/result.txt | grep -q '^note: silahkan gunakan tailscale'
+          echo "result format OK"
+
+      - name: Validasi harus menolak mesin yang belum setup
+        run: |
+          if SETUPSSH_STATE_DIR=/tmp/setupssh-test/state2 ./validasi.sh; then
+            echo "validasi seharusnya gagal di runner CI" >&2
+            exit 1
+          fi
+          echo "validasi menolak dengan benar"
