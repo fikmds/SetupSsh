@@ -29,6 +29,15 @@ Dilarang mengarang nilai apa pun dan dilarang mengubah format teks.
    ulang dan jangan kirim pesan basa-basi. Ada yang kurang = script yang
    melengkapi sendiri (Opsi A); satu-satunya titik menunggu user adalah
    autentikasi Tailscale di Langkah 2.
+6. DILARANG KERAS menyentuh proses sshd sendiri: jangan kill/pkill sshd,
+   jangan systemctl restart/start/reload ssh/sshd manual, jangan membunuh
+   proses pemilik port 22. Di banyak VM/container sshd berjalan standalone
+   di luar systemd; systemctl restart di sana pasti gagal "Address already
+   in use" dan kill listener bisa memutus koneksi backend-mu sendiri.
+   Semua urusan sshd hanya lewat ./setup-ssh.sh, yang sudah mendeteksi
+   mode systemd vs standalone dan reload aman pakai SIGHUP bila perlu.
+   Jika script error, laporkan sesuai Aturan 3 dan berhenti; jangan
+   improvisasi memperbaiki dengan membunuh proses.
 
 ## Langkah 1 — Ambil script (curl)
 Jalankan persis perintah ini:
@@ -37,8 +46,23 @@ cd ~/SetupSsh
 
 Harus keluar STATUS=installed. Jika gagal, laporkan sesuai Aturan 3.
 
-## Langkah 2 — Tailscale
-Jalankan:
+## Langkah 2 — Cek kondisi awal (preflight) + Tailscale
+Jalankan dulu:
+./validasi.sh --preflight
+
+Baca outputnya baik-baik, itu kondisi nyata mesin ini:
+- OVERALL=ready berarti Tailscale sudah terhubung dan SSH sudah siap;
+  yang sudah beres jangan diulang, jangan di-restart.
+- NEEDS=... daftar persis yang masih kurang (mis. password saja, atau
+  tailscale-auth,ssh-config). Kerjakan hanya yang kurang, lewat script.
+- SSHD_MODE=standalone berarti sshd jalan di luar systemd: normal,
+  bukan error. Jangan systemctl restart, jangan kill. setup-ssh.sh
+  di Langkah 3 yang menangani dengan aman.
+- PORT_OWNER=other berarti port SSH dipakai proses lain: berhenti dan
+  laporkan ke user, jangan kill proses itu.
+
+Jika TAILSCALE_CONNECTED=yes: langsung ke Langkah 3, jangan auth ulang.
+Jika belum terhubung, jalankan:
 ./start-tailscale.sh
 
 - Jika output STATUS=connected: langsung ke Langkah 3.

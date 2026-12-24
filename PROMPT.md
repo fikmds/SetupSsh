@@ -41,9 +41,23 @@ cd ~/SetupSsh
    gagal di langkah [nama script]: [pesan error asli dari script, singkat]
    Jangan lanjut dan jangan mengarang hasil.
 4. Jangan mengubah hal lain di luar tugas ini.
+5. DILARANG KERAS menyentuh proses sshd sendiri: jangan kill/pkill sshd,
+   jangan systemctl restart/start/reload ssh/sshd manual, jangan membunuh
+   proses pemilik port 22. sshd standalone di luar systemd itu normal;
+   systemctl restart di sana gagal "Address already in use" dan kill
+   listener bisa memutus koneksi backend-mu sendiri. Semua urusan sshd
+   hanya lewat ./setup-ssh.sh (deteksi systemd vs standalone, reload
+   aman SIGHUP). Script error = laporkan dan berhenti, jangan improvisasi.
 
-## Langkah 1 — Tailscale
-Jalankan:
+## Langkah 1 — Cek kondisi awal (preflight) + Tailscale
+Jalankan dulu:
+    ./validasi.sh --preflight
+Baca OVERALL, NEEDS, SSHD_MODE, PORT_OWNER: itu kondisi nyata mesin ini.
+Yang sudah beres jangan diulang/di-restart. SSHD_MODE=standalone itu
+normal, bukan error. PORT_OWNER=other = berhenti dan laporkan, jangan
+kill proses pemilik port.
+Jika TAILSCALE_CONNECTED=yes: langsung ke Langkah 2, jangan auth ulang.
+Jika belum terhubung, jalankan:
     ./start-tailscale.sh
 
 - Jika output STATUS=connected: langsung ke Langkah 2.

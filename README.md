@@ -17,7 +17,7 @@ dari terminal saat itu juga, dan teks yang dikirim ke user hanya berasal dari
 | `install.sh` | Unduh/update repo ini ke `~/SetupSsh` (git clone/pull, fallback tarball curl) lalu `chmod +x`. Tidak menjalankan setup. Dipakai lewat curl satu baris di bawah. |
 | `start-tailscale.sh` | Pastikan Tailscale terpasang dan terhubung. Output `STATUS=connected` + `TAILSCALE_IP=...`, atau `STATUS=auth_required` + `AUTH_URL=...` (proses `tailscale up` dibiarkan jalan di background, URL yang sama dipakai ulang selama pending). `--check` untuk cek saja. |
 | `setup-ssh.sh` | Pastikan OpenSSH server terpasang, `PasswordAuthentication yes` + `PermitRootLogin yes` efektif menurut `sshd -T`, service aktif, lalu generate password baru dan pasang ke user target + root. Password disimpan di `/tmp/setupssh/ssh.env` (mode 600), tidak dicetak ke stdout. |
-| `validasi.sh` | Cek ulang semuanya dari output terbaru: IP Tailscale, service SSH, config efektif, format password, dan info server (IP publik, RAM, CPU, disk, kernel, OS, type virtualisasi). Gagal = `STATUS=invalid` + alasan `FAIL=...`, exit 1. Lolos = data ditulis ke `/tmp/setupssh/server.env`. |
+| `validasi.sh` | Dua mode. `--preflight`: laporan kondisi awal tanpa mengubah apa pun (`TAILSCALE_CONNECTED`, `SSHD_MODE=systemd/standalone/none`, `SSHD_PID`, `PORT_OWNER`, `SSH_READY`, `NEEDS=...`, `OVERALL=ready/needs_setup`), selalu exit 0 — agent wajib baca ini dulu supaya tahu apa yang sudah terpasang/berhasil. Tanpa argumen: validasi akhir dari output terbaru (IP Tailscale, sshd jalan systemd/standalone, config efektif, format password, info server). Gagal = `STATUS=invalid` + alasan `FAIL=...`, exit 1. Lolos = data ditulis ke `/tmp/setupssh/server.env`. |
 | `send-text.sh` | Satu-satunya sumber teks ke user. `auth` = tepat 2 baris (URL + caption). `result` = menjalankan `validasi.sh` dulu, lalu tepat 18 baris hasil akhir; bila validasi gagal stdout kosong dan exit 1. |
 
 ## Cara pakai
@@ -80,7 +80,8 @@ terakhir di repo ini.
 
 ```mermaid
 flowchart TD
-    A["./start-tailscale.sh"] --> B{STATUS?}
+    P["./validasi.sh --preflight<br/>baca OVERALL / NEEDS / SSHD_MODE"] --> A["./start-tailscale.sh"]
+    A --> B{STATUS?}
     B -->|connected| E["./setup-ssh.sh"]
     B -->|auth_required| C["./send-text.sh auth AUTH_URL<br/>kirim ke user + button Done"]
     C --> D["User login Tailscale,<br/>tekan Done / ketik sudah"]
@@ -164,6 +165,14 @@ yang belum setup) di setiap push/PR.
 - **Sudah lengkap = langsung hasil.** Bila Tailscale sudah terhubung dan SSH
   sudah aktif, tidak ada instalasi/autentikasi ulang dan tidak ada pesan
   basa-basi; alurnya langsung sampai teks hasil akhir.
+- **sshd standalone tidak akan dibentrokkan.** Di VM/container yang sshd-nya
+  sudah jalan di luar systemd, `setup-ssh.sh` mendeteksinya lewat preflight
+  (`SSHD_MODE=standalone`, PID listener, pemilik port): config sudah benar =
+  sshd tidak disentuh sama sekali; config berubah = reload SIGHUP ke
+  listener (sesi yang terhubung tetap hidup). Tidak pernah
+  `systemctl restart` (pasti gagal "Address already in use"), tidak pernah
+  kill/pkill sshd, dan port yang dipakai proses lain dilaporkan, bukan
+  dibunuh. sshd systemd-managed di-reload, bukan di-restart.
 - **Ada yang kurang = dilengkapi sendiri.** Script menginstall Tailscale /
   OpenSSH dan memperbaiki config yang kurang. Satu-satunya langkah yang
   menunggu user adalah autentikasi Tailscale (link + button Done / ketik
