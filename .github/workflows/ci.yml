@@ -69,3 +69,14 @@ jobs:
             exit 1
           fi
           echo "validasi menolak dengan benar"
+
+      - name: Preflight harus melaporkan kondisi tanpa mengubah apa pun
+        run: |
+          ./validasi.sh --preflight > /tmp/preflight.txt
+          cat /tmp/preflight.txt
+          grep -q '^TAILSCALE_INSTALLED=' /tmp/preflight.txt
+          grep -q '^SSHD_MODE=' /tmp/preflight.txt
+          grep -q '^PORT_OWNER=' /tmp/preflight.txt
+          grep -q '^NEEDS=' /tmp/preflight.txt
+          grep -q '^OVERALL=' /tmp/preflight.txt
+          echo "preflight OK"
