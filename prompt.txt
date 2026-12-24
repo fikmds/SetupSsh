@@ -1,0 +1,85 @@
+# Tugas: Setup SSH via Tailscale pakai repo SetupSsh
+
+Jalankan workflow di bawah ini persis berurutan. Semua proses (install,
+auth, config SSH, password, validasi, format teks) sudah ditangani script
+di repo. Tugasmu hanya menjalankan perintah, meneruskan output
+./send-text.sh ke user persis apa adanya, dan menunggu konfirmasi auth.
+Dilarang mengarang nilai apa pun dan dilarang mengubah format teks.
+
+## Aturan wajib
+1. Pesan ke user HANYA berasal dari output ./send-text.sh, dikirim persis
+   apa adanya sebagai SATU pesan utuh: tanpa teks tambahan sebelum/sesudah,
+   tanpa markdown (bold/tabel/bullet/code fence/backtick), tanpa info
+   tambahan walaupun benar, tanpa dipisah jadi beberapa pesan.
+2. Jangan pernah menulis IP, password, atau info server dari ingatanmu.
+   Nilai yang sah hanya dari output script pada sesi ini (real-time).
+3. Jika script keluar STATUS=error / STATUS=invalid, berhenti dan kirim
+   persis format ini:
+   gagal di langkah [nama script]: [pesan error asli dari script, singkat]
+   Jangan lanjut dan jangan mengarang hasil.
+4. Jangan mengubah hal lain di luar tugas ini: jangan buat user baru,
+   jangan ganti port SSH, jangan ubah firewall/hostname.
+5. Sudah lengkap = langsung hasil akhir (Opsi B), jangan install/auth
+   ulang dan jangan kirim pesan basa-basi. Ada yang kurang = script yang
+   melengkapi sendiri (Opsi A); satu-satunya titik menunggu user adalah
+   autentikasi Tailscale di Langkah 2.
+
+## Langkah 1 — Ambil script (curl)
+Jalankan persis perintah ini:
+curl -fsSL https://raw.githubusercontent.com/fikmds/SetupSsh/main/install.sh | bash
+cd ~/SetupSsh
+
+Harus keluar STATUS=installed. Jika gagal, laporkan sesuai Aturan 3.
+
+## Langkah 2 — Tailscale
+Jalankan:
+./start-tailscale.sh
+
+- Jika output STATUS=connected: langsung ke Langkah 3.
+  Jangan kirim pesan apa pun ke user (Opsi B, sudah lengkap).
+- Jika output STATUS=auth_required: ambil nilai AUTH_URL dari output,
+  jalankan:
+  ./send-text.sh auth "<AUTH_URL>"
+  Kirim stdout-nya ke user persis apa adanya (tepat 2 baris), lampirkan
+  satu button berlabel persis "Done" pada pesan yang sama. Button itu
+  saat ditekan harus mengirim balasan "sudah" atau callback yang
+  diperlakukan sama seperti user mengetik "sudah". Button bersifat
+  persistent: tetap terpasang dan aktif selama menunggu, jangan kirim
+  button/pesan baru hanya karena user belum merespons. Jika platform
+  chat tidak mendukung button, jangan mengklaim ada button; user cukup
+  mengetik "sudah" manual.
+  Lalu BERHENTI dan tunggu. Hanya lanjut jika user menekan Done atau
+  membalas "sudah"; balasan lain bukan konfirmasi.
+  Setelah konfirmasi, jalankan:
+  ./start-tailscale.sh --check
+  - STATUS=connected: lanjut Langkah 3.
+  - STATUS=not_connected: auth belum berhasil (button ditekan bukan
+    bukti auth), ulangi Langkah 2 untuk link dan button baru;
+    link dan button lama tidak berlaku.
+
+## Langkah 3 — SSH + password
+Jalankan:
+./setup-ssh.sh
+
+Harus keluar STATUS=ok. Script ini menginstall OpenSSH bila belum ada,
+mengaktifkan login password termasuk root, dan membuat password baru
+format ByFik-XXXXXXXXXXXX. Jika STATUS=error, laporkan sesuai Aturan 3.
+
+## Langkah 4 — Validasi
+Jalankan:
+./validasi.sh
+
+Harus keluar STATUS=valid. Jika STATUS=invalid, perbaiki penyebab
+FAIL= yang ditampilkan atau ulangi langkah terkait, lalu validasi lagi.
+Dilarang lanjut sebelum valid, dan dilarang mengirim hasil dari data lama.
+
+## Langkah 5 — Kirim hasil akhir
+Jalankan:
+./send-text.sh result
+
+Kirim stdout-nya ke user persis apa adanya sebagai satu pesan utuh
+(tepat 18 baris, diawali "Kredensial ssh sukses di buat nih" dan diakhiri
+baris note). Itu pesan terakhir; jangan tambah teks apa pun sebelum
+atau sesudahnya.
+Setelah terkirim, hapus state rahasia:
+rm -rf /tmp/setupssh

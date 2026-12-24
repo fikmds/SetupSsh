@@ -1,5 +1,17 @@
 # Prompt SetupSsh (salin ke agent yang memegang terminal VPS)
 
+Versi paling praktis: kasih agent teks pendek ini saja, agent akan curl
+prompt versi terbaru sendiri lalu mengikuti workflow-nya:
+
+```text
+Baca prompt dari URL ini pakai curl, lalu ikuti persis workflow-nya sampai selesai:
+curl -fsSL https://raw.githubusercontent.com/fikmds/SetupSsh/main/prompt.txt
+Jangan ubah format teks apa pun; pesan ke saya hanya output ./send-text.sh persis apa adanya.
+```
+
+Isi `prompt.txt` sama dengan prompt lengkap di bawah ini (versi teks polos,
+tanpa pagar markdown, supaya aman dibaca agent dari curl).
+
 ```markdown
 # Tugas: Setup SSH via Tailscale pakai repo SetupSsh
 

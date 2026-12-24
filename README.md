@@ -59,6 +59,23 @@ Folder tujuan bisa diganti: `SETUPSSH_HOME=/opt/SetupSsh` sebelum pipe ke
 bash. Bila git tidak ada, `install.sh` otomatis download tarball dari
 GitHub pakai curl. Jalankan lagi perintah yang sama untuk update.
 
+## Prompt via curl (buat agent)
+
+Nggak perlu salin prompt panjang. Kasih teks pendek ini saja ke agent yang
+memegang terminal VPS, agent akan curl prompt-nya sendiri lalu mengikuti
+workflow-nya (install curl → Tailscale/auth button Done → setup SSH →
+validasi → hasil akhir format terkunci):
+
+```text
+Baca prompt dari URL ini pakai curl, lalu ikuti persis workflow-nya sampai selesai:
+curl -fsSL https://raw.githubusercontent.com/fikmds/SetupSsh/main/prompt.txt
+Jangan ubah format teks apa pun; pesan ke saya hanya output ./send-text.sh persis apa adanya.
+```
+
+Isi [`prompt.txt`](prompt.txt) adalah versi teks polos dan selalu terbaru
+dari [PROMPT.md](PROMPT.md), jadi agent selalu mengikuti workflow versi
+terakhir di repo ini.
+
 ## Contoh workflow
 
 ```mermaid
