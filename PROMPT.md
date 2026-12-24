@@ -13,6 +13,10 @@ git clone https://github.com/fikmds/SetupSsh.git
 cd SetupSsh
 chmod +x *.sh
 
+Atau tanpa git, satu baris curl:
+curl -fsSL https://raw.githubusercontent.com/fikmds/SetupSsh/main/install.sh | bash
+cd ~/SetupSsh
+
 ## Aturan wajib
 1. Pesan ke user HANYA berasal dari output ./send-text.sh, dikirim persis
    apa adanya sebagai SATU pesan utuh: tanpa teks tambahan sebelum/sesudah,

@@ -14,6 +14,7 @@ dari terminal saat itu juga, dan teks yang dikirim ke user hanya berasal dari
 
 | Script | Fungsi |
 |---|---|
+| `install.sh` | Unduh/update repo ini ke `~/SetupSsh` (git clone/pull, fallback tarball curl) lalu `chmod +x`. Tidak menjalankan setup. Dipakai lewat curl satu baris di bawah. |
 | `start-tailscale.sh` | Pastikan Tailscale terpasang dan terhubung. Output `STATUS=connected` + `TAILSCALE_IP=...`, atau `STATUS=auth_required` + `AUTH_URL=...` (proses `tailscale up` dibiarkan jalan di background, URL yang sama dipakai ulang selama pending). `--check` untuk cek saja. |
 | `setup-ssh.sh` | Pastikan OpenSSH server terpasang, `PasswordAuthentication yes` + `PermitRootLogin yes` efektif menurut `sshd -T`, service aktif, lalu generate password baru dan pasang ke user target + root. Password disimpan di `/tmp/setupssh/ssh.env` (mode 600), tidak dicetak ke stdout. |
 | `validasi.sh` | Cek ulang semuanya dari output terbaru: IP Tailscale, service SSH, config efektif, format password, dan info server (IP publik, RAM, CPU, disk, kernel, OS, type virtualisasi). Gagal = `STATUS=invalid` + alasan `FAIL=...`, exit 1. Lolos = data ditulis ke `/tmp/setupssh/server.env`. |
@@ -41,6 +42,105 @@ chmod +x *.sh
 Output `send-text.sh` wajib dikirim ke user **persis apa adanya sebagai satu
 pesan utuh**: tanpa teks pembuka/penutup, tanpa markdown (bold/tabel/code
 fence), tanpa info tambahan, tanpa dipisah jadi beberapa pesan.
+
+## Install cepat (curl)
+
+Tanpa git clone manual, satu baris ini mengunduh/update repo ke
+`~/SetupSsh` lalu memberi tahu perintah berikutnya (tidak menjalankan
+setup apa pun):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/fikmds/SetupSsh/main/install.sh | bash
+cd ~/SetupSsh
+./start-tailscale.sh
+```
+
+Folder tujuan bisa diganti: `SETUPSSH_HOME=/opt/SetupSsh` sebelum pipe ke
+bash. Bila git tidak ada, `install.sh` otomatis download tarball dari
+GitHub pakai curl. Jalankan lagi perintah yang sama untuk update.
+
+## Contoh workflow
+
+```mermaid
+flowchart TD
+    A["./start-tailscale.sh"] --> B{STATUS?}
+    B -->|connected| E["./setup-ssh.sh"]
+    B -->|auth_required| C["./send-text.sh auth AUTH_URL<br/>kirim ke user + button Done"]
+    C --> D["User login Tailscale,<br/>tekan Done / ketik sudah"]
+    D --> F["./start-tailscale.sh --check"]
+    F -->|connected| E
+    F -->|not_connected| A
+    E --> G["./validasi.sh"]
+    G -->|STATUS=valid| H["./send-text.sh result<br/>kirim persis apa adanya"]
+    G -->|STATUS=invalid| I["Perbaiki penyebab FAIL=<br/>jangan kirim hasil"]
+    I --> G
+```
+
+Contoh Opsi B — semua sudah terpasang, langsung hasil tanpa auth ulang
+(nilai di bawah contoh, bukan data asli):
+
+```console
+$ ./start-tailscale.sh
+STATUS=connected
+TAILSCALE_IP=100.102.178.104
+
+$ ./setup-ssh.sh
+STATUS=ok
+USERNAME=root
+STATE_FILE=/tmp/setupssh/ssh.env
+
+$ ./validasi.sh
+STATUS=valid
+IP_VPS=203.0.113.10
+IP_TAILSCALE=100.102.178.104
+USERNAME=root
+RAM=7.5Gi
+CPU=2 core (Contoh CPU)
+DISK=45G total, 44G tersedia
+KERNEL=6.8.0-138-generic
+OS=Ubuntu 24.04 LTS
+TYPE=lxc
+
+$ ./send-text.sh result
+Kredensial ssh sukses di buat nih🥳🎉
+
+ip address vps: 203.0.113.10
+ip address tailscale: 100.102.178.104
+password: ByFik-Contoh12345
+ssh command: ssh root@100.102.178.104
+
+ssh command dengan root: ssh root@100.102.178.104
+
+Information Server:
+ram: 7.5Gi
+cpu: 2 core (Contoh CPU)
+disk: 45G total, 44G tersedia
+kernel: 6.8.0-138-generic
+os: Ubuntu 24.04 LTS
+type: lxc
+
+note: silahkan gunakan tailscale dan akun tailscale yang sama agar bisa terhubung, dan selalu nyalakan tailscale untuk terhubung ke vps
+```
+
+Contoh Opsi A — Tailscale belum terautentikasi, user dipandu sekali:
+
+```console
+$ ./start-tailscale.sh
+STATUS=auth_required
+AUTH_URL=https://login.tailscale.com/a/contoh123
+
+$ ./send-text.sh auth "https://login.tailscale.com/a/contoh123"
+https://login.tailscale.com/a/contoh123
+link auth tailscale berhasil di buat, login ke akun yang sama yang mau di ssh/remote yh🙆🏻‍♂️, ketik sudah jika sudah authentication untuk melanjutkan ke proses berikutnya, atau menekan buttons done pada chat
+```
+
+Kirim output terakhir itu persis apa adanya + button **Done**, tunggu user
+login lalu menekan Done / mengetik `sudah`, verifikasi dengan
+`./start-tailscale.sh --check`, baru lanjut `setup-ssh.sh` seperti Opsi B.
+
+CI di `.github/workflows/ci.yml` menjalankan `bash -n`, ShellCheck, dan tes
+format (auth tepat 2 baris, hasil tepat 18 baris, validasi menolak mesin
+yang belum setup) di setiap push/PR.
 
 ## Perilaku penting
 

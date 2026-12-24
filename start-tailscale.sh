@@ -20,11 +20,12 @@ STATE_DIR="${SETUPSSH_STATE_DIR:-/tmp/setupssh}"
 LOG_FILE="$STATE_DIR/tailscale-up.log"
 PID_FILE="$STATE_DIR/tailscale-up.pid"
 
-if [ "$(id -u)" -eq 0 ]; then SUDO=""; else SUDO="sudo"; fi
+if [ "$(id -u)" -eq 0 ]; then SUDO=(); else SUDO=(sudo); fi
 
 err() { printf '%s\n' "$*" >&2; }
 
-mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR" 2>/dev/null || true
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 
 # IP Tailscale yang valid hanya dari range CGNAT 100.64.0.0/10.
 tailscale_ip() {
@@ -68,7 +69,7 @@ ensure_installed() {
 
 ensure_daemon() {
   if command -v systemctl >/dev/null 2>&1; then
-    $SUDO systemctl enable --now tailscaled >/dev/null 2>&1 || true
+    "${SUDO[@]}" systemctl enable --now tailscaled >/dev/null 2>&1 || true
   fi
 }
 
@@ -114,11 +115,11 @@ fi
 
 # Mulai autentikasi. sudo dihangatkan dulu supaya proses background
 # tidak nyangkut menunggu password.
-if [ -n "$SUDO" ]; then
-  $SUDO -v || { printf 'STATUS=error\n'; err "sudo gagal."; exit 1; }
+if [ "${#SUDO[@]}" -gt 0 ]; then
+  "${SUDO[@]}" -v || { printf 'STATUS=error\n'; err "sudo gagal."; exit 1; }
 fi
 : > "$LOG_FILE"
-nohup $SUDO tailscale up >"$LOG_FILE" 2>&1 &
+nohup "${SUDO[@]}" tailscale up >"$LOG_FILE" 2>&1 &
 echo $! > "$PID_FILE"
 
 # Tunggu sampai terhubung, URL auth muncul, proses mati, atau timeout 30 detik.

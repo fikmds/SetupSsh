@@ -20,18 +20,19 @@ STATE_DIR="${SETUPSSH_STATE_DIR:-/tmp/setupssh}"
 SSH_ENV="$STATE_DIR/ssh.env"
 TARGET_USER="${SETUPSSH_USER:-${SUDO_USER:-$(id -un)}}"
 
-if [ "$(id -u)" -eq 0 ]; then SUDO=""; else SUDO="sudo"; fi
+if [ "$(id -u)" -eq 0 ]; then SUDO=(); else SUDO=(sudo); fi
 
 err() { printf '%s\n' "$*" >&2; }
 fail() { err "$*"; printf 'STATUS=error\n'; exit 1; }
 
-mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR" 2>/dev/null || true
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 
 printf '%s' "$TARGET_USER" | grep -Eq '^[a-z_][a-z0-9_-]*$' \
   || fail "Username tidak valid: $TARGET_USER"
 id "$TARGET_USER" >/dev/null 2>&1 || fail "User tidak ditemukan: $TARGET_USER"
-if [ -n "$SUDO" ]; then
-  $SUDO -v || fail "sudo gagal."
+if [ "${#SUDO[@]}" -gt 0 ]; then
+  "${SUDO[@]}" -v || fail "sudo gagal."
 fi
 
 sshd_bin() {
@@ -43,17 +44,17 @@ sshd_bin() {
 install_openssh() {
   err "OpenSSH server belum terpasang, menginstall..."
   if command -v apt-get >/dev/null 2>&1; then
-    $SUDO apt-get update >&2 && $SUDO apt-get install -y openssh-server >&2
+    "${SUDO[@]}" apt-get update >&2 && "${SUDO[@]}" apt-get install -y openssh-server >&2
   elif command -v dnf >/dev/null 2>&1; then
-    $SUDO dnf install -y openssh-server >&2
+    "${SUDO[@]}" dnf install -y openssh-server >&2
   elif command -v yum >/dev/null 2>&1; then
-    $SUDO yum install -y openssh-server >&2
+    "${SUDO[@]}" yum install -y openssh-server >&2
   elif command -v apk >/dev/null 2>&1; then
-    $SUDO apk add --no-cache openssh >&2
+    "${SUDO[@]}" apk add --no-cache openssh >&2
   elif command -v pacman >/dev/null 2>&1; then
-    $SUDO pacman -Sy --noconfirm openssh >&2
+    "${SUDO[@]}" pacman -Sy --noconfirm openssh >&2
   elif command -v zypper >/dev/null 2>&1; then
-    $SUDO zypper --non-interactive install openssh >&2
+    "${SUDO[@]}" zypper --non-interactive install openssh >&2
   else
     err "Package manager tidak dikenal, tidak bisa install OpenSSH otomatis."
     return 1
@@ -67,8 +68,8 @@ fi
 SSHD="$(sshd_bin)"
 
 # Host key + privilege separation dir (sering belum ada di container).
-$SUDO ssh-keygen -A >/dev/null 2>&1 || true
-$SUDO mkdir -p /run/sshd
+"${SUDO[@]}" ssh-keygen -A >/dev/null 2>&1 || true
+"${SUDO[@]}" mkdir -p /run/sshd
 
 # --- Konfigurasi: PasswordAuthentication + PermitRootLogin = yes ---
 # Utamakan drop-in 00-setupssh.conf (dibaca paling awal, menang dari
@@ -81,41 +82,41 @@ KbdInteractiveAuthentication yes
 PermitRootLogin yes'
 
 if [ -d "$DROPIN_DIR" ] && grep -Eq '^[[:space:]]*Include[[:space:]]+.*sshd_config\.d' "$SSHD_CONFIG" 2>/dev/null; then
-  printf '%s\n' "$CONFIG_BODY" | $SUDO tee "$DROPIN_DIR/00-setupssh.conf" >/dev/null \
+  printf '%s\n' "$CONFIG_BODY" | "${SUDO[@]}" tee "$DROPIN_DIR/00-setupssh.conf" >/dev/null \
     || fail "Gagal menulis $DROPIN_DIR/00-setupssh.conf"
 else
-  $SUDO cp -a "$SSHD_CONFIG" "$SSHD_CONFIG.bak-setupssh-$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
+  "${SUDO[@]}" cp -a "$SSHD_CONFIG" "$SSHD_CONFIG.bak-setupssh-$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
   for key in PasswordAuthentication KbdInteractiveAuthentication PermitRootLogin; do
-    if grep -Eq "^[[:space:]]*#?[[:space:]]*$key[[:space:]]" "$SSHD_CONFIG"; then
-      $SUDO sed -i -E "s|^[[:space:]]*#?[[:space:]]*$key[[:space:]].*|$key yes|" "$SSHD_CONFIG"
+    if grep -Eq "^[[:space:]]*#?[[:space:]]*${key}[[:space:]]" "$SSHD_CONFIG"; then
+      "${SUDO[@]}" sed -i -E "s|^[[:space:]]*#?[[:space:]]*${key}[[:space:]].*|$key yes|" "$SSHD_CONFIG"
     else
-      printf '%s yes\n' "$key" | $SUDO tee -a "$SSHD_CONFIG" >/dev/null
+      printf '%s yes\n' "$key" | "${SUDO[@]}" tee -a "$SSHD_CONFIG" >/dev/null
     fi
   done
 fi
 
-$SUDO "$SSHD" -t || fail "Config SSH tidak valid (sshd -t gagal), service tidak direstart."
+"${SUDO[@]}" "$SSHD" -t || fail "Config SSH tidak valid (sshd -t gagal), service tidak direstart."
 
 # --- Enable + restart service ---
 restart_ssh() {
   if command -v systemctl >/dev/null 2>&1; then
-    $SUDO systemctl enable ssh >/dev/null 2>&1 || $SUDO systemctl enable sshd >/dev/null 2>&1 || true
-    $SUDO systemctl restart ssh 2>/dev/null || $SUDO systemctl restart sshd 2>/dev/null
+    "${SUDO[@]}" systemctl enable ssh >/dev/null 2>&1 || "${SUDO[@]}" systemctl enable sshd >/dev/null 2>&1 || true
+    "${SUDO[@]}" systemctl restart ssh 2>/dev/null || "${SUDO[@]}" systemctl restart sshd 2>/dev/null
   elif command -v service >/dev/null 2>&1; then
-    $SUDO service ssh restart 2>/dev/null || $SUDO service sshd restart 2>/dev/null
+    "${SUDO[@]}" service ssh restart 2>/dev/null || "${SUDO[@]}" service sshd restart 2>/dev/null
   elif [ -x /etc/init.d/ssh ]; then
-    $SUDO /etc/init.d/ssh restart
+    "${SUDO[@]}" /etc/init.d/ssh restart
   elif [ -x /etc/init.d/sshd ]; then
-    $SUDO /etc/init.d/sshd restart
+    "${SUDO[@]}" /etc/init.d/sshd restart
   else
     # Tanpa init system (container): jalankan sshd langsung bila belum jalan.
-    pgrep -x sshd >/dev/null 2>&1 || $SUDO "$SSHD"
+    pgrep -x sshd >/dev/null 2>&1 || "${SUDO[@]}" "$SSHD"
   fi
 }
 restart_ssh || fail "Gagal restart service SSH."
 
 # --- Verifikasi config efektif, bukan sekadar isi file ---
-effective="$($SUDO "$SSHD" -T 2>/dev/null)"
+effective="$("${SUDO[@]}" "$SSHD" -T 2>/dev/null)"
 printf '%s\n' "$effective" | grep -qix 'passwordauthentication yes' \
   || fail "passwordauthentication belum yes menurut sshd -T (ada override lain?)."
 printf '%s\n' "$effective" | grep -qix 'permitrootlogin yes' \
@@ -132,7 +133,7 @@ PASSWORD="ByFik-$rand12"
   if [ "$TARGET_USER" != "root" ]; then
     printf 'root:%s\n' "$PASSWORD"
   fi
-} | $SUDO chpasswd || fail "chpasswd gagal memasang password."
+} | "${SUDO[@]}" chpasswd || fail "chpasswd gagal memasang password."
 
 # Simpan untuk validasi.sh / send-text.sh. Mode 600, tidak dicetak ke stdout.
 umask 077

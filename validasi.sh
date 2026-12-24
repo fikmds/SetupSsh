@@ -21,12 +21,13 @@ STATE_DIR="${SETUPSSH_STATE_DIR:-/tmp/setupssh}"
 SSH_ENV="$STATE_DIR/ssh.env"
 SERVER_ENV="$STATE_DIR/server.env"
 
-if [ "$(id -u)" -eq 0 ]; then SUDO=""; else SUDO="sudo"; fi
+if [ "$(id -u)" -eq 0 ]; then SUDO=(); else SUDO=(sudo); fi
 
 FAILURES=()
 fail_add() { FAILURES+=("$1"); printf 'FAIL=%s\n' "$1" >&2; }
 
-mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR" 2>/dev/null || true
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR" 2>/dev/null || true
 
 # --- Kredensial dari setup-ssh.sh ---
 USERNAME="" PASSWORD=""
@@ -47,7 +48,7 @@ printf '%s' "$IP_TAILSCALE" \
 
 # --- SSH real-time ---
 SSHD="$(command -v sshd || printf '/usr/sbin/sshd')"
-effective="$($SUDO "$SSHD" -T 2>/dev/null)"
+effective="$("${SUDO[@]}" "$SSHD" -T 2>/dev/null)"
 printf '%s\n' "$effective" | grep -qix 'passwordauthentication yes' \
   || fail_add "passwordauthentication bukan yes menurut sshd -T"
 printf '%s\n' "$effective" | grep -qix 'permitrootlogin yes' \
@@ -95,6 +96,7 @@ DISK="$(df -h / 2>/dev/null | awk 'NR==2 {print $2 " total, " $4 " tersedia"}')"
 KERNEL="$(uname -r)"
 OS=""
 if [ -r /etc/os-release ]; then
+  # shellcheck disable=SC1091
   OS="$(. /etc/os-release 2>/dev/null; printf '%s' "${PRETTY_NAME:-}")"
 fi
 [ -n "$OS" ] || OS="$(uname -s)"
